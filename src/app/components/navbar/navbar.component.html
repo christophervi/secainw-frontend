@@ -1,0 +1,108 @@
+<mat-toolbar color="primary" class="navbar">
+  <div class="navbar-content">
+    <!-- Logo and Brand -->
+    <div class="brand" routerLink="/dashboard">
+      <mat-icon class="brand-icon">security</mat-icon>
+      <span class="brand-text">SecAINW</span>
+    </div>
+
+    <!-- Navigation Links -->
+    <div class="nav-links" *ngIf="currentUser">
+      <button mat-button routerLink="/dashboard" routerLinkActive="active">
+        <mat-icon>dashboard</mat-icon>
+        Dashboard
+      </button>
+      
+      <button mat-button routerLink="/anomalies" routerLinkActive="active">
+        <mat-icon>warning</mat-icon>
+        Anomalies
+      </button>
+      
+      <button mat-button 
+              routerLink="/detect" 
+              routerLinkActive="active"
+              *ngIf="hasAnyRole(['ADMIN', 'ANALYST'])">
+        <mat-icon>search</mat-icon>
+        Detect
+      </button>
+    </div>
+
+    <!-- AI Model Selector -->
+    <div class="model-selector" *ngIf="currentUser && hasAnyRole(['ADMIN', 'ANALYST'])">
+      <button mat-button [matMenuTriggerFor]="modelMenu" class="model-button">
+        <mat-icon>psychology</mat-icon>
+        <span class="model-text">{{ getSelectedModelName() }}</span>
+        <mat-icon class="dropdown-icon">arrow_drop_down</mat-icon>
+      </button>
+      
+      <mat-menu #modelMenu="matMenu" class="model-menu-panel">
+        <div class="model-menu-header">
+          <mat-icon>psychology</mat-icon>
+          <span>Select AI Model</span>
+        </div>
+        
+        <mat-divider></mat-divider>
+        
+        <button mat-menu-item 
+                *ngFor="let modelKey of getModelKeys()" 
+                (click)="selectModel(modelKey)"
+                [class.selected]="isSelectedModel(modelKey)">
+          <div class="model-option">
+            <div class="model-info">
+              <div class="model-name">{{ getModelInfo(modelKey)?.name }}</div>
+              <div class="model-provider">{{ getModelInfo(modelKey)?.provider }}</div>
+            </div>
+            <mat-icon *ngIf="isSelectedModel(modelKey)" class="check-icon">check</mat-icon>
+          </div>
+        </button>
+      </mat-menu>
+    </div>
+
+    <!-- User Menu -->
+    <div class="user-menu" *ngIf="currentUser">
+      <button mat-icon-button [matMenuTriggerFor]="userMenu" class="user-avatar">
+        <div class="avatar-circle">
+          {{ getUserInitials() }}
+        </div>
+      </button>
+      
+      <mat-menu #userMenu="matMenu" class="user-menu-panel">
+        <div class="user-info">
+          <div class="user-name">{{ getUserFullName() }}</div>
+          <div class="user-role">{{ currentUser.role }}</div>
+          <div class="user-email">{{ currentUser.email }}</div>
+        </div>
+        
+        <mat-divider></mat-divider>
+        
+        <button mat-menu-item routerLink="/profile">
+          <mat-icon>person</mat-icon>
+          <span>Profile</span>
+        </button>
+        
+        <button mat-menu-item routerLink="/settings" *ngIf="hasRole('ADMIN')">
+          <mat-icon>settings</mat-icon>
+          <span>Settings</span>
+        </button>
+        
+        <mat-divider></mat-divider>
+        
+        <button mat-menu-item (click)="logout()" class="logout-item">
+          <mat-icon>logout</mat-icon>
+          <span>Logout</span>
+        </button>
+      </mat-menu>
+    </div>
+
+    <!-- Login Button for non-authenticated users -->
+    <div class="auth-buttons" *ngIf="!currentUser">
+      <button mat-button routerLink="/login">
+        <mat-icon>login</mat-icon>
+        Login
+      </button>
+      <button mat-button color="accent" routerLink="/signup">
+        Sign Up
+      </button>
+    </div>
+  </div>
+</mat-toolbar>

@@ -1,0 +1,271 @@
+<div class="anomaly-detail-container" *ngIf="!isLoading && event">
+  <!-- Header Section -->
+  <div class="page-header">
+    <div class="header-content">
+      <div class="breadcrumb">
+        <button mat-button (click)="goBack()" class="back-button">
+          <mat-icon>arrow_back</mat-icon>
+          Back to Anomalies
+        </button>
+        <mat-icon class="breadcrumb-separator">chevron_right</mat-icon>
+        <span class="current-page">Event Details</span>
+      </div>
+      <h1>{{ event.eventId }}</h1>
+      <p class="event-subtitle">{{ event.eventType }} • {{ formatTimestamp(event.timestamp) }}</p>
+    </div>
+    
+    <div class="header-actions">
+      <button mat-raised-button color="primary" (click)="generateReport()" [disabled]="isGeneratingReport">
+        <mat-spinner *ngIf="isGeneratingReport" diameter="20" class="spinner"></mat-spinner>
+        <mat-icon *ngIf="!isGeneratingReport">description</mat-icon>
+        <span *ngIf="!isGeneratingReport">Generate Report</span>
+        <span *ngIf="isGeneratingReport">Generating...</span>
+      </button>
+      
+      <button mat-button (click)="analyzeAgain()">
+        <mat-icon>refresh</mat-icon>
+        Analyze Again
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="content-grid">
+    <!-- Overview Card -->
+    <mat-card class="overview-card">
+      <mat-card-header>
+        <mat-card-title>
+          <mat-icon class="card-icon">info</mat-icon>
+          Event Overview
+        </mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="overview-grid">
+          <div class="overview-item">
+            <span class="label">Verdict</span>
+            <mat-chip [color]="getVerdictColor(event.verdict)" selected>
+              <mat-icon>{{ event.verdict === 'ANOMALOUS' ? 'warning' : event.verdict === 'SUSPICIOUS' ? 'help' : 'check_circle' }}</mat-icon>
+              {{ event.verdict }}
+            </mat-chip>
+          </div>
+          
+          <div class="overview-item">
+            <span class="label">Severity Score</span>
+            <div class="severity-score" [ngClass]="getSeverityColor(event.severityScore)">
+              {{ event.severityScore }}/10
+            </div>
+          </div>
+          
+          <div class="overview-item">
+            <span class="label">Confidence</span>
+            <div class="confidence-score">
+              {{ (event.confidenceScore * 100).toFixed(1) }}%
+            </div>
+          </div>
+          
+          <div class="overview-item" *ngIf="event.aiModel">
+            <span class="label">AI Model</span>
+            <mat-chip color="accent" selected>
+              <mat-icon>psychology</mat-icon>
+              {{ event.aiModel }}
+            </mat-chip>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Network Information -->
+    <mat-card class="network-card">
+      <mat-card-header>
+        <mat-card-title>
+          <mat-icon class="card-icon">network_check</mat-icon>
+          Network Information
+        </mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="network-grid">
+          <div class="network-item">
+            <mat-icon>computer</mat-icon>
+            <div class="network-details">
+              <span class="network-label">Source IP</span>
+              <span class="network-value">{{ event.sourceIp }}</span>
+            </div>
+          </div>
+          
+          <div class="network-item" *ngIf="event.destinationIp">
+            <mat-icon>public</mat-icon>
+            <div class="network-details">
+              <span class="network-label">Destination IP</span>
+              <span class="network-value">{{ event.destinationIp }}</span>
+            </div>
+          </div>
+          
+          <div class="network-item" *ngIf="event.destinationPort">
+            <mat-icon>router</mat-icon>
+            <div class="network-details">
+              <span class="network-label">Destination Port</span>
+              <span class="network-value">{{ event.destinationPort }}</span>
+            </div>
+          </div>
+          
+          <div class="network-item" *ngIf="event.processName">
+            <mat-icon>memory</mat-icon>
+            <div class="network-details">
+              <span class="network-label">Process Name</span>
+              <span class="network-value">{{ event.processName }}</span>
+            </div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <!-- Detailed Analysis -->
+  <mat-card class="analysis-card">
+    <mat-card-header>
+      <mat-card-title>
+        <mat-icon class="card-icon">psychology</mat-icon>
+        AI Analysis & Explanation
+      </mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <mat-tab-group>
+        <mat-tab label="Explanation">
+          <div class="tab-content">
+            <div class="explanation-content" [innerHTML]="event.explanation"></div>
+          </div>
+        </mat-tab>
+        
+        <mat-tab label="Supporting Evidence" *ngIf="event.supportingEvidence">
+          <div class="tab-content">
+            <div class="evidence-content" [innerHTML]="event.supportingEvidence"></div>
+          </div>
+        </mat-tab>
+        
+        <mat-tab label="CVE Information" *ngIf="event.cveData">
+          <div class="tab-content">
+            <div class="cve-content" [innerHTML]="event.cveData"></div>
+          </div>
+        </mat-tab>
+        
+        <mat-tab label="Raw Data" *ngIf="event.rawData">
+          <div class="tab-content">
+            <div class="raw-data-content">
+              <pre>{{ event.rawData }}</pre>
+            </div>
+          </div>
+        </mat-tab>
+      </mat-tab-group>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- AI Model Performance Section -->
+  <mat-card class="performance-card" *ngIf="feedback.length > 0">
+    <mat-card-header>
+      <mat-card-title>
+        <mat-icon class="card-icon">analytics</mat-icon>
+        AI Model Performance
+      </mat-card-title>
+      <mat-card-subtitle>Performance metrics based on analyst feedback</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="performance-grid">
+        <div class="performance-item">
+          <div class="performance-label">Average Accuracy Rating</div>
+          <div class="performance-value">
+            {{ getAverageAccuracyRating() | number:'1.1-1' }}/5
+          </div>
+          <div class="performance-stars">
+            <mat-icon *ngFor="let star of getStarArray(getAverageAccuracyRating())" 
+                     [ngClass]="star ? 'star-filled' : 'star-empty'">
+              {{ star ? 'star' : 'star_border' }}
+            </mat-icon>
+          </div>
+        </div>
+        
+        <div class="performance-item">
+          <div class="performance-label">Explanation Quality</div>
+          <div class="performance-value">
+            {{ getAverageExplanationRating() | number:'1.1-1' }}/5
+          </div>
+          <div class="performance-stars">
+            <mat-icon *ngFor="let star of getStarArray(getAverageExplanationRating())" 
+                     [ngClass]="star ? 'star-filled' : 'star-empty'">
+              {{ star ? 'star' : 'star_border' }}
+            </mat-icon>
+          </div>
+        </div>
+        
+        <div class="performance-item">
+          <div class="performance-label">Detection Accuracy</div>
+          <div class="performance-value">
+            {{ getDetectionAccuracy() }}%
+          </div>
+          <div class="accuracy-indicator" [ngClass]="getAccuracyClass()">
+            {{ getDetectionAccuracy() >= 80 ? 'High' : getDetectionAccuracy() >= 60 ? 'Medium' : 'Low' }}
+          </div>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Analyst Feedback Section -->
+  <mat-card class="feedback-card" *ngIf="feedback.length > 0">
+    <mat-card-header>
+      <mat-card-title>
+        <mat-icon class="card-icon">feedback</mat-icon>
+        Analyst Feedback ({{ feedback.length }})
+      </mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="feedback-list">
+        <mat-expansion-panel *ngFor="let fb of feedback" class="feedback-panel">
+          <mat-expansion-panel-header>
+            <mat-panel-title>
+              <div class="feedback-header">
+                <div class="feedback-ratings">
+                  <span class="rating-item">
+                    <mat-icon>star</mat-icon>
+                    Accuracy: {{ fb.accuracyRating }}/5
+                  </span>
+                  <span class="rating-item">
+                    <mat-icon>description</mat-icon>
+                    Quality: {{ fb.explanationQualityRating }}/5
+                  </span>
+                </div>
+                <mat-chip [color]="fb.isCorrectDetection ? 'primary' : 'warn'" selected>
+                  {{ fb.isCorrectDetection ? 'Correct' : 'Incorrect' }}
+                </mat-chip>
+              </div>
+            </mat-panel-title>
+            <mat-panel-description>
+              {{ formatTimestamp(fb.createdAt) }}
+            </mat-panel-description>
+          </mat-expansion-panel-header>
+          
+          <div class="feedback-content" *ngIf="fb.comments">
+            <h4>Comments by {{ fb.username }}:</h4>
+            <p>{{ fb.comments }}</p>
+          </div>
+        </mat-expansion-panel>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div>
+
+<!-- Loading State -->
+<div class="loading-container" *ngIf="isLoading">
+  <mat-spinner diameter="50"></mat-spinner>
+  <p>Loading event details...</p>
+</div>
+
+<!-- Error State -->
+<div class="error-container" *ngIf="!isLoading && !event">
+  <mat-icon class="error-icon">error</mat-icon>
+  <h2>Event Not Found</h2>
+  <p>The requested event could not be found.</p>
+  <button mat-raised-button color="primary" (click)="goBack()">
+    <mat-icon>arrow_back</mat-icon>
+    Back to Anomalies
+  </button>
+</div>

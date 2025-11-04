@@ -1,0 +1,235 @@
+<div class="detection-container">
+  <div class="page-header">
+    <h1>AI Anomaly Detection</h1>
+    <p>Analyze security events using advanced AI algorithms</p>
+  </div>
+
+  <mat-card class="detection-card">
+    <mat-card-header>
+      <mat-card-title>
+        <mat-icon class="title-icon">psychology</mat-icon>
+        Event Analysis
+      </mat-card-title>
+      <mat-card-subtitle>
+        Enter event details for AI-powered security analysis
+      </mat-card-subtitle>
+      <div class="header-actions">
+        <button mat-button (click)="loadSampleData()" type="button">
+          <mat-icon>science</mat-icon>
+          Load Sample Data
+        </button>
+      </div>
+    </mat-card-header>
+
+    <mat-card-content>
+      <form [formGroup]="detectionForm" (ngSubmit)="onSubmit()">
+        <!-- Basic Event Information -->
+        <div class="form-section">
+          <h3>Basic Event Information</h3>
+          
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="half-width">
+              <mat-label>Event ID</mat-label>
+              <input matInput 
+                     formControlName="eventId" 
+                     placeholder="e.g., EVT-12345"
+                     autocomplete="off">
+              <mat-icon matSuffix>fingerprint</mat-icon>
+              <mat-error *ngIf="detectionForm.get('eventId')?.invalid && detectionForm.get('eventId')?.touched">
+                {{ getErrorMessage('eventId') }}
+              </mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="half-width">
+              <mat-label>Timestamp</mat-label>
+              <input matInput 
+                     type="datetime-local"
+                     formControlName="timestamp">
+              <mat-icon matSuffix>schedule</mat-icon>
+              <mat-error *ngIf="detectionForm.get('timestamp')?.invalid && detectionForm.get('timestamp')?.touched">
+                {{ getErrorMessage('timestamp') }}
+              </mat-error>
+            </mat-form-field>
+          </div>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Event Type</mat-label>
+            <mat-select formControlName="eventType">
+              <mat-option *ngFor="let type of eventTypes" [value]="type">
+                {{ type }}
+              </mat-option>
+            </mat-select>
+            <mat-icon matSuffix>category</mat-icon>
+            <mat-error *ngIf="detectionForm.get('eventType')?.invalid && detectionForm.get('eventType')?.touched">
+              {{ getErrorMessage('eventType') }}
+            </mat-error>
+          </mat-form-field>
+        </div>
+
+        <!-- Network Information -->
+        <div class="form-section">
+          <h3>Network Information</h3>
+          
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="half-width">
+              <mat-label>Source IP Address</mat-label>
+              <input matInput 
+                     formControlName="sourceIp" 
+                     placeholder="e.g., 192.168.1.100"
+                     autocomplete="off">
+              <mat-icon matSuffix>computer</mat-icon>
+              <mat-error *ngIf="detectionForm.get('sourceIp')?.invalid && detectionForm.get('sourceIp')?.touched">
+                {{ getErrorMessage('sourceIp') }}
+              </mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="half-width">
+              <mat-label>Destination IP Address</mat-label>
+              <input matInput 
+                     formControlName="destinationIp" 
+                     placeholder="e.g., 203.0.113.42 (optional)"
+                     autocomplete="off">
+              <mat-icon matSuffix>public</mat-icon>
+              <mat-error *ngIf="detectionForm.get('destinationIp')?.invalid && detectionForm.get('destinationIp')?.touched">
+                {{ getErrorMessage('destinationIp') }}
+              </mat-error>
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="half-width">
+              <mat-label>Destination Port</mat-label>
+              <input matInput 
+                     type="number"
+                     formControlName="destinationPort" 
+                     placeholder="e.g., 443 (optional)"
+                     min="1"
+                     max="65535"
+                     autocomplete="off">
+              <mat-icon matSuffix>router</mat-icon>
+              <mat-error *ngIf="detectionForm.get('destinationPort')?.invalid && detectionForm.get('destinationPort')?.touched">
+                {{ getErrorMessage('destinationPort') }}
+              </mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="half-width">
+              <mat-label>Process Name</mat-label>
+              <input matInput 
+                     formControlName="processName" 
+                     placeholder="e.g., chrome.exe (optional)"
+                     autocomplete="off">
+              <mat-icon matSuffix>memory</mat-icon>
+              <mat-error *ngIf="detectionForm.get('processName')?.invalid && detectionForm.get('processName')?.touched">
+                {{ getErrorMessage('processName') }}
+              </mat-error>
+            </mat-form-field>
+          </div>
+        </div>
+
+        <!-- AI Model Selection -->
+        <div class="form-section">
+          <h3>AI Model Selection</h3>
+          
+          <div class="model-selection">
+            <p class="model-description">Choose the AI model for analysis:</p>
+            <div class="model-chips">
+              <mat-chip-listbox>
+                <mat-chip-option
+                  *ngFor="let modelKey of getModelKeys()"
+                  [selected]="selectedModel === modelKey"
+                  (click)="selectModel(modelKey)"
+                  [matTooltip]="availableModels[modelKey].description">
+                  <mat-icon>{{ modelKey === 'anthropic' ? 'psychology' : modelKey === 'openai' ? 'smart_toy' : 'memory' }}</mat-icon>
+                  {{ availableModels[modelKey].name }}
+                  <span class="provider">({{ availableModels[modelKey].provider }})</span>
+                </mat-chip-option>
+              </mat-chip-listbox>
+            </div>
+          </div>
+        </div>
+
+        <!-- Additional Data -->
+        <div class="form-section">
+          <h3>Additional Information</h3>
+          
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Raw Event Data</mat-label>
+            <textarea matInput 
+                      formControlName="rawData" 
+                      placeholder="Enter any additional raw event data or logs (optional)"
+                      rows="4"
+                      autocomplete="off">
+            </textarea>
+            <mat-icon matSuffix>data_object</mat-icon>
+          </mat-form-field>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="form-actions">
+          <button mat-raised-button 
+                  color="primary" 
+                  type="submit" 
+                  class="analyze-button"
+                  [disabled]="isAnalyzing || detectionForm.invalid">
+            <mat-spinner *ngIf="isAnalyzing" diameter="20" class="spinner"></mat-spinner>
+            <mat-icon *ngIf="!isAnalyzing">psychology</mat-icon>
+            <span *ngIf="!isAnalyzing">Analyze with {{ availableModels[selectedModel].name || 'AI' }}</span>
+            <span *ngIf="isAnalyzing">Analyzing with {{ availableModels[selectedModel].name }}...</span>
+          </button>
+
+          <button mat-raised-button 
+                  color="accent" 
+                  type="button" 
+                  (click)="compareModels()"
+                  class="compare-button"
+                  [disabled]="isAnalyzing || detectionForm.invalid">
+            <mat-icon>compare</mat-icon>
+            Compare All Models
+          </button>
+
+          <button mat-button 
+                  type="button" 
+                  (click)="detectionForm.reset()"
+                  [disabled]="isAnalyzing">
+            <mat-icon>clear</mat-icon>
+            Clear Form
+          </button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Information Card -->
+  <mat-card class="info-card">
+    <mat-card-header>
+      <mat-card-title>
+        <mat-icon class="info-icon">info</mat-icon>
+        How It Works
+      </mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="info-grid">
+        <div class="info-item">
+          <mat-icon>psychology</mat-icon>
+          <h4>AI Analysis</h4>
+          <p>Advanced machine learning algorithms analyze event patterns and behaviors</p>
+        </div>
+        <div class="info-item">
+          <mat-icon>security</mat-icon>
+          <h4>Threat Detection</h4>
+          <p>Identifies potential security threats and anomalous activities</p>
+        </div>
+        <div class="info-item">
+          <mat-icon>assessment</mat-icon>
+          <h4>Risk Scoring</h4>
+          <p>Provides severity and confidence scores for each analyzed event</p>
+        </div>
+        <div class="info-item">
+          <mat-icon>description</mat-icon>
+          <h4>Detailed Reports</h4>
+          <p>Generates comprehensive reports with explanations and recommendations</p>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div>
