@@ -1,0 +1,179 @@
+<div class="anomaly-list-container">
+  <div class="page-header">
+    <h1>Anomaly Detection Events</h1>
+    <p>Comprehensive list of all security events analyzed by AI</p>
+  </div>
+
+  <!-- Filters Section -->
+  <mat-card class="filters-card">
+    <mat-card-header>
+      <mat-card-title>Filters</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="filters-grid">
+        <mat-form-field appearance="outline">
+          <mat-label>Search</mat-label>
+          <input matInput 
+                 [(ngModel)]="searchTerm" 
+                 placeholder="Search by Event ID, IP, or Process"
+                 (keyup.enter)="applyFilters()">
+          <mat-icon matSuffix>search</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Verdict</mat-label>
+          <mat-select [(value)]="filterVerdict" (selectionChange)="applyFilters()">
+            <mat-option *ngFor="let option of verdictOptions" [value]="option.value">
+              {{ option.label }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Event Type</mat-label>
+          <input matInput 
+                 [(ngModel)]="filterEventType" 
+                 placeholder="Filter by event type"
+                 (keyup.enter)="applyFilters()">
+        </mat-form-field>
+
+        <div class="filter-actions">
+          <button mat-raised-button color="primary" (click)="applyFilters()">
+            <mat-icon>filter_list</mat-icon>
+            Apply Filters
+          </button>
+          <button mat-button (click)="clearFilters()">
+            <mat-icon>clear</mat-icon>
+            Clear
+          </button>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Events Table -->
+  <mat-card class="events-card">
+    <mat-card-header>
+      <mat-card-title>Events ({{ totalElements }})</mat-card-title>
+      <div class="header-actions">
+        <button mat-raised-button color="primary" routerLink="/detect">
+          <mat-icon>add</mat-icon>
+          Analyze New Event
+        </button>
+      </div>
+    </mat-card-header>
+    <mat-card-content>
+      <div *ngIf="isLoading" class="loading-container">
+        <mat-spinner></mat-spinner>
+        <p>Loading anomaly events...</p>
+      </div>
+
+      <div *ngIf="!isLoading && anomalyEvents.length === 0" class="no-events">
+        <mat-icon>info</mat-icon>
+        <p>No anomaly events found</p>
+        <button mat-raised-button color="primary" routerLink="/detect">
+          Analyze Your First Event
+        </button>
+      </div>
+
+      <div *ngIf="!isLoading && anomalyEvents.length > 0" class="table-container">
+        <mat-table [dataSource]="anomalyEvents" class="events-table">
+          <ng-container matColumnDef="timestamp">
+            <mat-header-cell *matHeaderCellDef>Timestamp</mat-header-cell>
+            <mat-cell *matCellDef="let event">
+              <div class="timestamp-cell">
+                {{ formatTimestamp(event.timestamp) }}
+              </div>
+            </mat-cell>
+          </ng-container>
+
+          <ng-container matColumnDef="eventId">
+            <mat-header-cell *matHeaderCellDef>Event ID</mat-header-cell>
+            <mat-cell *matCellDef="let event">
+              <code class="event-id">{{ event.eventId }}</code>
+            </mat-cell>
+          </ng-container>
+
+          <ng-container matColumnDef="eventType">
+            <mat-header-cell *matHeaderCellDef>Event Type</mat-header-cell>
+            <mat-cell *matCellDef="let event">{{ event.eventType }}</mat-cell>
+          </ng-container>
+
+          <ng-container matColumnDef="sourceIp">
+            <mat-header-cell *matHeaderCellDef>Source IP</mat-header-cell>
+            <mat-cell *matCellDef="let event">
+              <code class="ip-address">{{ event.sourceIp }}</code>
+            </mat-cell>
+          </ng-container>
+
+          <ng-container matColumnDef="verdict">
+            <mat-header-cell *matHeaderCellDef>Verdict</mat-header-cell>
+            <mat-cell *matCellDef="let event">
+              <mat-chip [color]="getVerdictColor(event.verdict)" selected>
+                {{ event.verdict }}
+              </mat-chip>
+            </mat-cell>
+          </ng-container>
+
+          <ng-container matColumnDef="severity">
+            <mat-header-cell *matHeaderCellDef>Severity</mat-header-cell>
+            <mat-cell *matCellDef="let event">
+              <div class="severity-cell">
+                <span class="severity-score" [style.color]="getSeverityColor(event.severityScore)">
+                  {{ event.severityScore | number:'1.1-1' }}
+                </span>
+                <div class="severity-bar">
+                  <div class="severity-fill" 
+                       [style.width.%]="event.severityScore * 10"
+                       [style.background-color]="getSeverityColor(event.severityScore)">
+                  </div>
+                </div>
+              </div>
+            </mat-cell>
+          </ng-container>
+
+          <ng-container matColumnDef="actions">
+            <mat-header-cell *matHeaderCellDef>Actions</mat-header-cell>
+            <mat-cell *matCellDef="let event">
+              <div class="action-buttons">
+                <button mat-icon-button 
+                        [routerLink]="['/anomalies', event.id]" 
+                        matTooltip="View Details"
+                        color="primary">
+                  <mat-icon>visibility</mat-icon>
+                </button>
+                <button mat-icon-button
+                        (click)="openFeedbackDialog(event); $event.stopPropagation();"
+                        matTooltip="Submit Feedback"
+                        color="accent">
+                  <mat-icon>feedback</mat-icon>
+                </button>
+                <button mat-icon-button 
+                        (click)="generateReport(event.id)" 
+                        matTooltip="Generate Report"
+                        color="accent">
+                  <mat-icon>description</mat-icon>
+                </button>
+              </div>
+            </mat-cell>
+          </ng-container>
+
+          <mat-header-row *matHeaderRowDef="displayedColumns"></mat-header-row>
+          <mat-row *matRowDef="let row; columns: displayedColumns;" 
+                   class="event-row"
+                   [routerLink]="['/anomalies', row.id]">
+          </mat-row>
+        </mat-table>
+
+        <mat-paginator
+          [length]="totalElements"
+          [pageSize]="pageSize"
+          [pageSizeOptions]="pageSizeOptions"
+          [pageIndex]="pageIndex"
+          (page)="onPageChange($event)"
+          showFirstLastButtons>
+        </mat-paginator>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div>

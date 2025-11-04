@@ -1,0 +1,41 @@
+<h2 mat-dialog-title>Analyst Feedback for Event: {{ data.eventIdentifier }}</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="feedbackForm" (ngSubmit)="onSubmit()">
+    <div class="form-section">
+      <label class="rating-label">AI Accuracy Rating: {{ feedbackForm.get('accuracyRating')?.value }} / 5</label>
+      <mat-slider min="1" max="5" step="1" discrete>
+        <input matSliderThumb formControlName="accuracyRating">
+      </mat-slider>
+    </div>
+
+    <div class="form-section">
+      <label class="rating-label">Explanation Quality: {{ feedbackForm.get('explanationQualityRating')?.value }} / 5</label>
+      <mat-slider min="1" max="5" step="1" discrete>
+        <input matSliderThumb formControlName="explanationQualityRating">
+      </mat-slider>
+    </div>
+
+    <div class="form-section">
+      <label class="form-label">Was this detection verdict correct?</label>
+      <mat-radio-group formControlName="isCorrectDetection" color="primary">
+        <mat-radio-button [value]="true">Yes, Correct</mat-radio-button>
+        <mat-radio-button [value]="false">No, Incorrect (False Positive)</mat-radio-button>
+      </mat-radio-group>
+    </div>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Additional Comments (Optional)</mat-label>
+      <textarea matInput formControlName="comments" rows="4"></textarea>
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions>
+  <button mat-button (click)="dialogRef.close(false)">Cancel</button>
+  <button mat-raised-button color="primary" (click)="onSubmit()" [disabled]="isLoading || feedbackForm.invalid">
+    <mat-spinner *ngIf="isLoading" diameter="20" class="spinner"></mat-spinner>
+    <span *ngIf="!isLoading">Submit Feedback</span>
+    <span *ngIf="isLoading">Submitting...</span>
+  </button>
+</mat-dialog-actions>
